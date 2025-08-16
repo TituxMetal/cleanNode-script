@@ -1,0 +1,72 @@
+#!/bin/bash
+
+# cleanNodeModules - Delete old node_modules folders
+# Usage: cleanNodeModules [--days N] [--path /path/to/search] [--install]
+# Default: 60 days in ~/webdev folder
+
+DAYS=60
+SEARCH_PATH="$HOME/webdev"
+
+installScript() {
+  echo "Installing cleanNodeModules to ~/bin..."
+  
+  mkdir -p "$HOME/bin"
+  cp "$0" "$HOME/bin/cleanNodeModules"
+  chmod +x "$HOME/bin/cleanNodeModules"
+  
+  ALIAS_LINE="alias cnm='cleanNodeModules'"
+  grep -q "alias cnm=" "$HOME/.bashrc" 2>/dev/null && {
+    echo "Alias 'cnm' already exists in ~/.bashrc"
+  } || {
+    echo "" >> "$HOME/.bashrc"
+    echo "# cleanNodeModules alias" >> "$HOME/.bashrc"
+    echo "$ALIAS_LINE" >> "$HOME/.bashrc"
+    echo "Added alias 'cnm' to ~/.bashrc"
+  }
+  
+  echo "Installation complete!"
+  echo "Restart your shell or run 'source ~/.bashrc' to use the 'cnm' alias"
+  echo "Usage: cnm [--days N] [--path /path/to/search]"
+  exit 0
+}
+
+# Parse command line arguments
+while [[ $# -gt 0 ]]; do
+  case $1 in
+    --days)
+      DAYS="$2"
+      shift 2
+      ;;
+    --path)
+      SEARCH_PATH="$2"
+      shift 2
+      ;;
+    --install)
+      installScript
+      ;;
+    -h|--help)
+      echo "Usage: $0 [--days N] [--path /path/to/search] [--install]"
+      echo "  --days N    Delete node_modules older than N days (default: 60)"
+      echo "  --path PATH Search in specified path (default: ~/webdev)"
+      echo "  --install   Install script to ~/bin and add 'cnm' alias to ~/.bashrc"
+      echo "  --help      Show this help message"
+      exit 0
+      ;;
+    *)
+      echo "Unknown option: $1"
+      echo "Use --help for usage information"
+      exit 1
+      ;;
+  esac
+done
+
+echo "Searching for node_modules folders older than $DAYS days in: $SEARCH_PATH"
+echo "=============================================="
+
+find "$SEARCH_PATH" -name node_modules -type d -mtime +$DAYS -not -path "*/node_modules/*" | while read dir; do
+  echo "Deleted node_modules in: $(dirname "$dir")"
+  rm -rf "$dir"
+done
+
+echo "=============================================="
+echo "Cleanup complete!"
